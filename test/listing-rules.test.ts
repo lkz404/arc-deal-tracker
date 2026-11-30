@@ -6,11 +6,10 @@ import { parseResaleProduct } from "../src/scrapers/resale.ts";
 import type { Item } from "../src/scrapers/types.ts";
 
 const now = 10 * MAX_AGE_MS;
-const listing = { source: "resale" as const, discountPct: 30, listedAt: now - 1000, firstSeenAt: now };
+const listing = { source: "resale" as const, listedAt: now - 1000, firstSeenAt: now };
 
-test("only discounts over 20% are shown", () => {
-  assert.equal(isShown({ ...listing, discountPct: 20 }, now), false);
-  assert.equal(isShown({ ...listing, discountPct: 20.1 }, now), true);
+test("a recent listing is shown whatever its discount", () => {
+  for (const discountPct of [0, 20, 60]) assert.equal(isShown({ ...listing, discountPct } as typeof listing, now), true);
 });
 
 test("only listings from the last 60 days are shown, by the store's date", () => {

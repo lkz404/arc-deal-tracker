@@ -2,6 +2,7 @@ import { buildFeed, categoryTiles, groupCards, newsEvents, usableItems } from ".
 import { activeCount, cleanFilters, matchesSearch, readFilters, toQuery } from "./filters.js";
 import { availableSizes, describeSize, isSizeKey, parseSize } from "./sizes.js";
 
+const DEAL_PCT = 20;
 const PAGE = 40;
 const FEED_PREVIEW = 12;
 const POLL_MS = 60_000;
@@ -74,7 +75,7 @@ const httpsOnly = (url) => (typeof url === "string" && url.startsWith("https://"
 // ---------- Cards ----------
 
 function buildCard(c, heading) {
-  const node = el("a", "card");
+  const node = el("a", c.discountPct > DEAL_PCT ? "card deal" : "card");
   node.href = httpsOnly(c.url);
   node.target = "_blank";
   node.rel = "noopener noreferrer";
@@ -217,7 +218,7 @@ function renderFeed(cards) {
   }
   if (!items.length) {
     const text = checked()
-      ? "No recent listings are more than 20% off right now."
+      ? "No recent listings right now."
       : "Waiting for the first store check to finish. This takes about a minute.";
     return [el("p", "empty", text)];
   }
@@ -236,7 +237,7 @@ function renderFeed(cards) {
   ];
 }
 
-// ---------- All deals ----------
+// ---------- All listings ----------
 
 const filterValues = () => cleanFilters(Object.fromEntries(new FormData(filters)));
 
@@ -307,6 +308,7 @@ function matchesFilters() {
     (!f.category || c.category === f.category) &&
     (!f.size || c.sizes.some((raw) => parseSize(raw, c).includes(f.size))) &&
     (!f.condition || c.condition === f.condition) &&
+    (!f.deals || c.discountPct > DEAL_PCT) &&
     matchesSearch(c, f.q);
 }
 
@@ -358,7 +360,7 @@ function pickShortcut(button) {
 
 function renderAll(cards) {
   const all = cards.filter(matchesFilters()).sort(sorters[filters.elements.sort.value]);
-  $("all-count").textContent = items.length ? `${whole.format(all.length)} ${all.length === 1 ? "deal" : "deals"}` : "";
+  $("all-count").textContent = items.length ? `${whole.format(all.length)} ${all.length === 1 ? "listing" : "listings"}` : "";
   $("more").hidden = all.length <= shown;
   const on = activeCount(filterValues());
   $("clear-filters").hidden = !on;
@@ -369,12 +371,12 @@ function renderAll(cards) {
     const clear = el("button", "", "Clear filters");
     clear.type = "button";
     clear.addEventListener("click", clearFilters);
-    box.append(el("p", "", "No deals match these filters."), clear);
+    box.append(el("p", "", "No listings match these filters."), clear);
     return [box];
   }
   const text = !loaded
-    ? connected ? "Loading deals…" : "Deals haven't loaded yet."
-    : checked() ? "No deals right now." : "No deals yet.";
+    ? connected ? "Loading listings…" : "Listings haven't loaded yet."
+    : checked() ? "No recent listings right now." : "No listings yet.";
   return [el("p", "empty", text)];
 }
 

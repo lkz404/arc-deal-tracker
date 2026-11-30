@@ -157,6 +157,7 @@ legend { padding: 0; margin-bottom: 8px; font-size: 0.85rem; font-weight: 700; }
 #filters #clear-filters { margin-inline: 8px; padding-inline: 14px; border: 1px solid var(--control); }
 #filters > .filter-end { display: flex; flex: 1 1 340px; justify-content: flex-end; align-items: center; gap: 4px 12px; border-left: 0; padding-right: 0; }
 #filters label.search { flex: 0 1 220px; }
+#filters label.check { gap: 8px; min-height: 40px; font-weight: 400; cursor: pointer; }
 #filters input[type="search"] { width: 100%; min-width: 0; border-radius: 999px; border-color: transparent; background: var(--soft); padding-inline: 18px; }
 
 /* Product grid */
@@ -173,7 +174,8 @@ legend { padding: 0; margin-bottom: 8px; font-size: 0.85rem; font-weight: 700; }
 .card:hover img { transform: scale(1.025); }
 .no-photo { position: absolute; inset: 0; display: grid; place-items: center; padding: 8px; text-align: center; font-size: 0.8rem; color: var(--muted); }
 /* The discount sits on the photo as a small plate. */
-.off { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); white-space: nowrap; padding: 2px 12px; border: 1px solid #d4d4d4; background: #fff; color: #990000; font-size: 0.85rem; font-weight: 700; border-radius: var(--radius); }
+.off { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); white-space: nowrap; padding: 2px 12px; border: 1px solid #d4d4d4; background: #fff; color: #1a1a1a; font-size: 0.85rem; border-radius: var(--radius); }
+.deal .off { color: #990000; font-weight: 700; }
 .body { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 6px 0; text-align: center; }
 .body .title, .body p { margin: 0; }
 .eyebrow { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
@@ -181,7 +183,8 @@ legend { padding: 0; margin-bottom: 8px; font-size: 0.85rem; font-weight: 700; }
 .card:hover .title { text-decoration: underline; text-underline-offset: 4px; }
 .color { color: var(--muted); }
 .price { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 10px; font-variant-numeric: tabular-nums; }
-.price strong { font-size: 1.15rem; color: var(--sale); }
+.price strong { font-size: 1.15rem; }
+.deal .price strong { color: var(--sale); }
 .price s { color: var(--muted); font-size: 0.875rem; font-weight: 700; }
 .sizes { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; list-style: none; margin: 0; padding: 0; }
 .sizes li { font-size: 0.75rem; min-width: 30px; padding: 1px 6px; border: 1px solid var(--line); border-radius: 2px; font-variant-numeric: tabular-nums; }
@@ -242,7 +245,8 @@ footer p { margin: 0 0 6px; max-width: 75ch; }
   #filters { position: static; gap: 6px 8px; }
   #filters > * { padding-inline: 0; }
   #filters > .total { flex: 1 0 100%; }
-  #filters label:not(.search) { flex: 1 1 45%; justify-content: space-between; border-bottom: 1px solid var(--line); }
+  #filters label.check { flex: 1 1 45%; min-height: 44px; }
+  #filters label:not(.check, .search) { flex: 1 1 45%; justify-content: space-between; border-bottom: 1px solid var(--line); }
   #filters > .filter-end { flex: 1 0 100%; flex-direction: column; align-items: stretch; }
   #filters label.search { flex: none; }
   /* iPhones zoom the page when a field under 16px is focused. */

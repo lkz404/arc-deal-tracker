@@ -5,12 +5,12 @@ import { activeCount, cleanFilters, matchesSearch, readFilters, toQuery } from "
 import { availableSizes, isSizeKey } from "../public/sizes.js";
 
 test("filters survive a trip through the address bar", () => {
-  const chosen = { source: "resale", category: "Jackets & Vests", size: "fm:9.5", q: "beta é 100%", condition: "Great", sort: "price" };
+  const chosen = { source: "resale", category: "Jackets & Vests", size: "fm:9.5", q: "beta é 100%", condition: "Great", deals: "on", sort: "price" };
   assert.deepEqual(readFilters(toQuery(chosen), null), chosen);
 });
 
 test("unknown names and bad values are ignored", () => {
-  const junk = { source: "ebay", gender: "<b>", size: "huge", sort: "discount", q: "x".repeat(101), category: "  ", evil: "1", deals: "on" };
+  const junk = { source: "ebay", gender: "<b>", size: "huge", sort: "discount", q: "x".repeat(101), category: "  ", evil: "1", deals: "yes" };
   assert.deepEqual(cleanFilters(junk), {});
   assert.equal(toQuery(junk), "");
 });

@@ -34,7 +34,7 @@
         <button type="button" data-filter="gender" data-value="women" aria-pressed="false">Women</button>
         <button type="button" data-filter="gender" data-value="men" aria-pressed="false">Men</button>
         <button type="button" data-filter="category" data-value="Footwear" aria-pressed="false">Footwear</button>
-        <a href="#shop">All deals</a>
+        <a href="#shop">All listings</a>
       </nav>
       <button id="sizes-toggle" class="pill" type="button" aria-expanded="false" aria-controls="sizes-panel">Choose my sizes</button>
     </div>
@@ -79,8 +79,8 @@
     </section>
 
     <section id="shop" tabindex="-1" aria-labelledby="all-title">
-      <h2 id="all-title">All deals</h2>
-      <p class="lede">More than 20% off and listed in the last 60 days.</p>
+      <h2 id="all-title">All listings</h2>
+      <p class="lede">Everything listed in the last 60 days.</p>
       <div id="tiles" class="tiles" role="group" aria-label="Shop by category"></div>
       <form id="filters">
         <p class="total"><strong id="all-count"></strong></p>
@@ -102,6 +102,7 @@
         <label>Size <select name="size"><option value="">All</option></select></label>
         <label>Condition <select name="condition"><option value="">All</option></select></label>
         <button id="clear-filters" type="button" hidden></button>
+        <label class="check"><input type="checkbox" name="deals"> Over 20% off</label>
         <div class="filter-end">
         <label class="search"><span class="visually-hidden">Search</span><input type="search" name="q" maxlength="100" placeholder="Search, e.g. shell jacket"></label>
         <label class="sort">Sort
@@ -120,7 +121,7 @@
 
   <footer>
     <div class="wrap">
-      <p>Listings and product photos come from the <a href="https://outlet.arcteryx.com/us/en" target="_blank" rel="noopener noreferrer">Arc'teryx Outlet</a> and <a href="https://www.resale.arcteryx.com" target="_blank" rel="noopener noreferrer">ReBird</a> stores. Only some of what they sell appears here: items more than 20% off, listed in the last 60 days. Outlet items count from when this tracker first saw them. Prices and stock can change before you get there.</p>
+      <p>Listings and product photos come from the <a href="https://outlet.arcteryx.com/us/en" target="_blank" rel="noopener noreferrer">Arc'teryx Outlet</a> and <a href="https://www.resale.arcteryx.com" target="_blank" rel="noopener noreferrer">ReBird</a> stores. Only listings from the last 60 days appear here. Outlet items count from when this tracker first saw them. Prices and stock can change before you get there.</p>
       <p>This tracker is unofficial and not affiliated with Arc'teryx. Type set in Marcellus and Inter Tight.</p>
     </div>
   </footer>

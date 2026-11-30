@@ -1,4 +1,4 @@
-// The All deals filters, kept in the address bar and this browser. Both can hold anything, so
+// The All listings filters, kept in the address bar and this browser. Both can hold anything, so
 // every value is checked before use.
 import { isSizeKey } from "./sizes.js";
 
@@ -12,6 +12,7 @@ const RULES = {
   condition: label,
   sort: oneOf("newest", "price"), // "discount" is the default, so it is never stored
   q: (v) => v.length <= 100,
+  deals: oneOf("on"),
 };
 
 export function cleanFilters(values) {
