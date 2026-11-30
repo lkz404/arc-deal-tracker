@@ -1,7 +1,7 @@
-# Arc'teryx deal tracker
+# Arcteryx Sale Tracker
 
 A local web page that watches Arc'teryx Outlet (new) and ReBird resale (used). It checks both every
-10 minutes, lists newly added items at the top, and highlights anything more than 20% off.
+10 minutes and lists newly added deals at the top.
 Unofficial; not affiliated with Arc'teryx. No API keys or paid services.
 
 ## Run
@@ -32,9 +32,30 @@ Settings (environment variables): `PORT` (3000), `HOST` (127.0.0.1, this compute
 - Listings with the same product, colour, condition and price share a card. It stays NEW if any size
   is new, and on ReBird cards with older sizes too, the new ones get a dashed outline.
 
+## Look
+
+The page follows the visual style of the Arc'teryx store pages without using their logo, fonts or
+site code. Marcellus and Inter Tight (SIL Open Font License, in `public/fonts`) stand in for their
+typefaces. Category tiles and the header shortcuts set the same filters as the menus.
+
+## What's shown
+
+Not everything the stores sell. A listing appears only if it is **more than 20% off** and **listed in
+the last 60 days**. ReBird dates each listing. The outlet publishes no dates, so an outlet item counts
+from when this tracker first saw it: on a new install every current outlet deal qualifies, and each
+drops off 60 days later. Everything is still stored, to spot new listings and price drops. The limits
+are in `src/listing-rules.ts`.
+
+## Categories
+
+Items use the stores' own Arc'teryx categories (Shell Jackets, Insulated Jackets, Fleece, Base Layer
+and so on). Pick one from **Category**, or type it in **Search**, which matches name, colour and
+category. Vests are filed where the store files them, usually Insulated Jackets; search "vest" to find
+them. An item the store lists under two categories appears under one.
+
 ## Filters
 
-The All items filters are remembered in the browser and shown in the address bar, so a link can share
+The All deals filters are remembered in the browser and shown in the address bar, so a link can share
 them. Filters in a link override the saved ones. My sizes are saved separately and aren't in links.
 
 ## Data cleanup

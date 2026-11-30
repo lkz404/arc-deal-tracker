@@ -20,6 +20,7 @@ export interface ShopifyProduct {
     available: boolean;
     price: string;
     compare_at_price: string | null;
+    created_at?: string;
   }[];
 }
 
@@ -59,6 +60,7 @@ export function parseResaleProduct(p: ShopifyProduct): Item[] {
         price,
         originalPrice: Number(v.compare_at_price) || price,
         priceConfirmed: true,
+        listedAt: Date.parse(v.created_at ?? "") || null,
       };
     });
 }

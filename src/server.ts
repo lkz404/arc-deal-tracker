@@ -3,6 +3,7 @@ import fastifyCompress from "@fastify/compress";
 import fastifyStatic from "@fastify/static";
 import Fastify from "fastify";
 import { openDb, type StoredItem } from "./db.ts";
+import { isShown } from "./listing-rules.ts";
 import { startScheduler } from "./scheduler.ts";
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -32,10 +33,12 @@ await app.register(fastifyStatic, { root: fileURLToPath(new URL("../public", imp
 app.get<{ Querystring: Query }>("/api/items", async (req) => {
   const q = req.query;
   const min = Number(q.minDiscount) || 0;
+  const now = Date.now();
   return db
     .availableItems()
     .filter(
       (i) =>
+        isShown(i, now) &&
         (!q.source || i.source === q.source) &&
         (!q.gender || i.gender === q.gender || i.gender === "unisex") &&
         (!q.category || i.category === q.category) &&

@@ -1,16 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { usableItems } from "../public/feed.js";
-import { activeCount, cleanFilters, readFilters, toQuery } from "../public/filters.js";
+import { activeCount, cleanFilters, matchesSearch, readFilters, toQuery } from "../public/filters.js";
 import { availableSizes, isSizeKey } from "../public/sizes.js";
 
 test("filters survive a trip through the address bar", () => {
-  const chosen = { source: "resale", category: "Jackets & Vests", size: "fm:9.5", q: "beta é 100%", deals: "on", sort: "price" };
+  const chosen = { source: "resale", category: "Jackets & Vests", size: "fm:9.5", q: "beta é 100%", condition: "Great", sort: "price" };
   assert.deepEqual(readFilters(toQuery(chosen), null), chosen);
 });
 
 test("unknown names and bad values are ignored", () => {
-  const junk = { source: "ebay", gender: "<b>", size: "huge", sort: "discount", q: "x".repeat(101), category: "  ", evil: "1", deals: "yes" };
+  const junk = { source: "ebay", gender: "<b>", size: "huge", sort: "discount", q: "x".repeat(101), category: "  ", evil: "1", deals: "on" };
   assert.deepEqual(cleanFilters(junk), {});
   assert.equal(toQuery(junk), "");
 });
@@ -48,4 +48,11 @@ test("an empty list is fine, a wrong reply is an error", () => {
   assert.deepEqual(usableItems([]), []);
   assert.throws(() => usableItems({ error: "x" }));
   assert.throws(() => usableItems([{}, {}]));
+});
+
+test("search matches name, colour and store category", () => {
+  const shell = { name: "Beta AR Men's", color: "Black", category: "Shell Jackets" };
+  for (const q of ["shell jacket", "Shell Jackets", "beta black", "  jacket  beta ", "", undefined]) assert.ok(matchesSearch(shell, q), String(q));
+  for (const q of ["insulated jacket", "beta fleece"]) assert.equal(matchesSearch(shell, q), false, q);
+  assert.ok(matchesSearch({ name: "Cap", color: null, category: "Accessories" }, "accessories"));
 });

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildFeed, DAY, groupCards, newsEvents } from "../public/feed.js";
+import { buildFeed, categoryTiles, DAY, groupCards, newsEvents } from "../public/feed.js";
 import { mySizes, parseSize } from "../public/sizes.js";
 
 const clothing = { category: "Pants", gender: "men" };
@@ -90,4 +90,13 @@ test("the feed holds new items and drops from 24 hours, mine apart, newest first
   assert.deepEqual(feed.others.map((c: any) => c.keys[0]), ["drop", "older"]);
   assert.equal(feed.others[0].dropFrom, 90);
   assert.equal(newsEvents(items, NOW).length, 3);
+});
+
+test("category tiles keep store order, skip Other, and favour a matching, bigger-discount photo", () => {
+  const p = (key: string, category: string, name: string, discountPct: number, image: string | null = key) => ({ key, category, name, discountPct, image });
+  const tiles = categoryTiles([
+    p("a", "Pants", "Gamma Pant", 10), p("b", "Pants", "Gamma Pant", 30), p("v", "Shell Jackets", "Beta Vest", 90),
+    p("j", "Shell Jackets", "Beta Jacket", 5), p("o", "Other", "Thing", 50), p("n", "Fleece", "Fleece Hoody", 50, null),
+  ]);
+  assert.deepEqual(tiles, [{ category: "Shell Jackets", image: "j" }, { category: "Pants", image: "b" }]);
 });

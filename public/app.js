@@ -1,8 +1,7 @@
-import { buildFeed, groupCards, newsEvents, usableItems } from "./feed.js";
-import { activeCount, cleanFilters, readFilters, toQuery } from "./filters.js";
+import { buildFeed, categoryTiles, groupCards, newsEvents, usableItems } from "./feed.js";
+import { activeCount, cleanFilters, matchesSearch, readFilters, toQuery } from "./filters.js";
 import { availableSizes, describeSize, isSizeKey, parseSize } from "./sizes.js";
 
-const DEAL_PCT = 20;
 const PAGE = 40;
 const FEED_PREVIEW = 12;
 const POLL_MS = 60_000;
@@ -30,6 +29,7 @@ const prefs = loadPrefs();
 
 const now = () => Date.now() + clockSkew;
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+const whole = new Intl.NumberFormat("en-US");
 const unique = (values) => [...new Set(values.filter(Boolean))];
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
@@ -74,8 +74,7 @@ const httpsOnly = (url) => (typeof url === "string" && url.startsWith("https://"
 // ---------- Cards ----------
 
 function buildCard(c, heading) {
-  const deal = c.discountPct > DEAL_PCT;
-  const node = el("a", `card ${deal ? "deal" : "plain"}`);
+  const node = el("a", "card");
   node.href = httpsOnly(c.url);
   node.target = "_blank";
   node.rel = "noopener noreferrer";
@@ -94,7 +93,7 @@ function buildCard(c, heading) {
   }
   // Rounded down, so a discount is never overstated.
   const off = c.discountPct >= 1 ? `${Math.floor(c.discountPct)}%` : "";
-  if (off) media.append(el("span", "off", `−${off}`));
+  if (off) media.append(el("span", "off", `${off} off`));
 
   const news = [
     c.newAt !== null && `NEW · ${ago(c.newAt)}`,
@@ -102,15 +101,15 @@ function buildCard(c, heading) {
   ].filter(Boolean);
 
   const body = el("div", "body");
-  const tags = el("div", "tags");
-  if (c.newAt !== null) tags.append(el("span", "tag new", news[0]));
-  if (c.dropFrom !== null) tags.append(el("span", "tag drop", news.at(-1)));
-  tags.append(el("span", "tag", STORES[c.source]));
-  if (c.condition) tags.append(el("span", "tag", c.condition));
+  if (c.newAt !== null) body.append(el("p", "eyebrow", `New · ${ago(c.newAt)}`));
+  if (c.dropFrom !== null) body.append(el("p", "eyebrow", news.at(-1)));
+
+  // "Other" is this tracker's stand-in for listings a store hasn't categorised.
+  const category = c.category === "Other" ? "" : c.category;
 
   const price = el("p", "price");
-  price.append(el("strong", "", money.format(c.price)));
   if (c.originalPrice > c.price) price.append(el("s", "", money.format(c.originalPrice)));
+  price.append(el("strong", "", money.format(c.price)));
 
   const sizes = el("ul", "sizes");
   for (const size of c.sizes) {
@@ -127,6 +126,7 @@ function buildCard(c, heading) {
     "aria-label",
     [
       c.name,
+      category,
       c.color,
       `${money.format(c.price)}${c.originalPrice > c.price ? `, was ${money.format(c.originalPrice)}, ${off} off` : ""}`,
       ...news,
@@ -136,7 +136,13 @@ function buildCard(c, heading) {
     ].filter(Boolean).join(". "),
   );
 
-  body.append(tags, el(heading, "title", c.name), el("p", "color", c.color ?? ""), price, sizes);
+  body.append(
+    el(heading, "title", c.name),
+    el("p", "color", [category, c.color].filter(Boolean).join(" · ")),
+    price,
+    sizes,
+    el("p", "store", [STORES[c.source], c.condition].filter(Boolean).join(" · ")),
+  );
   node.append(media, body);
   return node;
 }
@@ -148,7 +154,7 @@ let nextCache = new Map();
 function cardNode(c, area, heading) {
   const id = `${area}|${c.id}`;
   const signature = JSON.stringify([
-    c.name, c.image, c.originalPrice, c.discountPct, c.sizes, [...c.mine], [...c.newSizes],
+    c.name, c.category, c.color, c.image, c.originalPrice, c.discountPct, c.sizes, [...c.mine], [...c.newSizes],
     c.newAt === null ? null : ago(c.newAt), c.dropFrom,
   ]);
   const old = cardCache.get(id);
@@ -163,6 +169,9 @@ function grid(cards, area, heading) {
   node.append(...cards.map((c) => cardNode(c, area, heading)));
   return node;
 }
+
+/** Whether a store check has succeeded, so an empty list means there really are no deals. */
+const checked = () => Boolean(status?.sources.some((s) => s.lastSuccessAt));
 
 // ---------- 24-hour feed ----------
 
@@ -207,7 +216,10 @@ function renderFeed(cards) {
     return [el("p", "empty", connected ? "Loading deals…" : "Deals haven't loaded yet.")];
   }
   if (!items.length) {
-    return [el("p", "empty", "Waiting for the first store check to finish. This takes about a minute.")];
+    const text = checked()
+      ? "No recent listings are more than 20% off right now."
+      : "Waiting for the first store check to finish. This takes about a minute.";
+    return [el("p", "empty", text)];
   }
   if (!total) {
     const last = Math.max(0, ...items.filter((i) => !i.isBaseline).map((i) => i.firstSeenAt));
@@ -224,7 +236,7 @@ function renderFeed(cards) {
   ];
 }
 
-// ---------- All items ----------
+// ---------- All deals ----------
 
 const filterValues = () => cleanFilters(Object.fromEntries(new FormData(filters)));
 
@@ -289,21 +301,64 @@ const sorters = {
 
 function matchesFilters() {
   const f = Object.fromEntries(new FormData(filters));
-  const words = (f.q ?? "").toLowerCase().split(/\s+/).filter(Boolean);
   return (c) =>
     (!f.source || c.source === f.source) &&
     (!f.gender || c.gender === f.gender || c.gender === "unisex") &&
     (!f.category || c.category === f.category) &&
     (!f.size || c.sizes.some((raw) => parseSize(raw, c).includes(f.size))) &&
     (!f.condition || c.condition === f.condition) &&
-    (!f.deals || c.discountPct > DEAL_PCT) &&
-    words.every((w) => `${c.name} ${c.color ?? ""}`.toLowerCase().includes(w));
+    matchesSearch(c, f.q);
+}
+
+// ---------- Category tiles and header shortcuts ----------
+
+let tileSignature = "";
+function renderTiles() {
+  const tiles = categoryTiles(items);
+  const signature = JSON.stringify(tiles);
+  if (signature !== tileSignature) {
+    tileSignature = signature;
+    $("tiles").replaceChildren(
+      ...tiles.map(({ category, image }) => {
+        const button = el("button", "tile");
+        button.type = "button";
+        button.dataset.filter = "category";
+        button.dataset.value = category;
+        button.dataset.focusId = `tile|${category}`;
+        const photo = el("span", "tile-photo");
+        if (httpsOnly(image)) {
+          const img = el("img");
+          img.src = image;
+          img.alt = "";
+          img.loading = "lazy";
+          img.referrerPolicy = "no-referrer";
+          img.addEventListener("error", () => img.remove());
+          photo.append(img);
+        }
+        button.append(photo, el("span", "tile-name", category));
+        return button;
+      }),
+    );
+  }
+  for (const button of document.querySelectorAll("button[data-filter]")) {
+    const on = filters.elements[button.dataset.filter].value === button.dataset.value;
+    button.setAttribute("aria-pressed", String(on));
+  }
+}
+
+/** A tile or header shortcut sets its filter; pressing it again takes the filter off. */
+function pickShortcut(button) {
+  const { filter, value } = button.dataset;
+  const control = filters.elements[filter];
+  const on = control.value !== value;
+  if (on) ensureOption(control, value);
+  control.value = on ? value : "";
+  filtersChanged();
 }
 
 function renderAll(cards) {
   const all = cards.filter(matchesFilters()).sort(sorters[filters.elements.sort.value]);
-  const deals = all.filter((c) => c.discountPct > DEAL_PCT).length;
-  $("all-count").textContent = !items.length ? "" : all.length ? `${all.length} · ${deals} over ${DEAL_PCT}% off` : "0";
+  $("all-count").textContent = items.length ? `${whole.format(all.length)} ${all.length === 1 ? "deal" : "deals"}` : "";
   $("more").hidden = all.length <= shown;
   const on = activeCount(filterValues());
   $("clear-filters").hidden = !on;
@@ -314,12 +369,12 @@ function renderAll(cards) {
     const clear = el("button", "", "Clear filters");
     clear.type = "button";
     clear.addEventListener("click", clearFilters);
-    box.append(el("p", "", "No items match these filters."), clear);
+    box.append(el("p", "", "No deals match these filters."), clear);
     return [box];
   }
   const text = !loaded
-    ? connected ? "Loading items…" : "Items haven't loaded yet."
-    : "No items yet.";
+    ? connected ? "Loading deals…" : "Deals haven't loaded yet."
+    : checked() ? "No deals right now." : "No deals yet.";
   return [el("p", "empty", text)];
 }
 
@@ -329,6 +384,7 @@ function render() {
   nextCache = new Map();
   $("feed-body").replaceChildren(...renderFeed(cards));
   $("all").replaceChildren(...renderAll(cards));
+  renderTiles();
   cardCache = nextCache;
   // Replacing the lists drops keyboard focus, so put it back where it was.
   if (focusId) document.querySelector(`[data-focus-id="${CSS.escape(focusId)}"]`)?.focus({ preventScroll: true });
@@ -579,6 +635,16 @@ $("more").addEventListener("click", () => {
   render();
 });
 $("retry").addEventListener("click", () => void refresh());
+$("tiles").addEventListener("click", (e) => {
+  const tile = e.target.closest("button[data-filter]");
+  if (tile) pickShortcut(tile);
+});
+for (const button of document.querySelectorAll(".shortcuts button")) {
+  button.addEventListener("click", () => {
+    pickShortcut(button);
+    $("shop").scrollIntoView();
+  });
+}
 
 // Another tab changed the saved sizes.
 window.addEventListener("storage", (e) => {

@@ -12,7 +12,7 @@ The owner and a small group of friends who hunt for deals on Arc'teryx clothing.
 
 ## Product Purpose
 
-Shows items from Arc'teryx Outlet and ReBird resale, with newly added items first and discounts over 20% highlighted. Success means a user spots a good deal in their size soon after it appears.
+Shows items from Arc'teryx Outlet and ReBird resale, with newly added items first. It shows only listings more than 20% off from the last 60 days, and says so on the page, so it isn't a copy of the stores. Success means a user spots a good deal in their size soon after it appears.
 
 ## Positioning
 

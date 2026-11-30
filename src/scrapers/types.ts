@@ -14,6 +14,7 @@ export interface Item {
   price: number;
   originalPrice: number;
   priceConfirmed: boolean; // false while only an approximate listing price is known
+  listedAt?: number | null; // when the store listed it, if the store says
 }
 
 export function discountPct(price: number, originalPrice: number): number {

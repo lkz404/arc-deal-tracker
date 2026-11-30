@@ -70,6 +70,27 @@ export function buildFeed(cards) {
   return { mine: news.filter((c) => c.mine.size), others: news.filter((c) => !c.mine.size) };
 }
 
+// The stores' own categories, in the order they're offered.
+const CATEGORY_ORDER = [
+  "Shell Jackets", "Insulated Jackets", "Fleece", "Base Layer", "Shirts and Tops", "Pants", "Shorts",
+  "Dresses and Skirts", "Footwear", "Packs", "Accessories", "Climbing Gear",
+];
+
+/**
+ * One photo per category in stock. It favours a product named like the category (a jacket for
+ * jackets), then the biggest discount, so the choice stays put between checks.
+ */
+export function categoryTiles(items) {
+  return CATEGORY_ORDER.flatMap((category) => {
+    const noun = category.split(" ").at(-1).replace(/s$/, "").toLowerCase();
+    const named = (i) => Number(i.name.toLowerCase().includes(noun));
+    const [best] = items
+      .filter((i) => i.category === category && i.image)
+      .sort((a, b) => named(b) - named(a) || b.discountPct - a.discountPct || a.key.localeCompare(b.key));
+    return best ? [{ category, image: best.image }] : [];
+  });
+}
+
 /** Identifies each piece of news, so the popup announces it only once. */
 export function newsEvents(items, now) {
   return items.flatMap((item) => [

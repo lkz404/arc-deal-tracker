@@ -1,4 +1,4 @@
-// The All items filters, kept in the address bar and this browser. Both can hold anything, so
+// The All deals filters, kept in the address bar and this browser. Both can hold anything, so
 // every value is checked before use.
 import { isSizeKey } from "./sizes.js";
 
@@ -12,7 +12,6 @@ const RULES = {
   condition: label,
   sort: oneOf("newest", "price"), // "discount" is the default, so it is never stored
   q: (v) => v.length <= 100,
-  deals: oneOf("on"),
 };
 
 export function cleanFilters(values) {
@@ -38,6 +37,15 @@ export function readFilters(search, saved) {
 export function toQuery(filters) {
   const query = new URLSearchParams(cleanFilters(filters)).toString();
   return query ? `?${query}` : "";
+}
+
+/**
+ * Every typed word must appear in the item's name, colour or store category, so "shell jacket"
+ * finds everything the stores file under Shell Jackets.
+ */
+export function matchesSearch({ name, color, category }, query) {
+  const text = `${name} ${color ?? ""} ${category ?? ""}`.toLowerCase();
+  return (query ?? "").toLowerCase().split(/\s+/).every((word) => text.includes(word));
 }
 
 /** How many filters narrow the list. Sorting doesn't. */

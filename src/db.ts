@@ -40,7 +40,7 @@ export function openDb(path = process.env.DB_PATH ?? "data/tracker.db") {
       price REAL NOT NULL, original_price REAL NOT NULL, discount_pct REAL NOT NULL,
       price_confirmed INTEGER NOT NULL, available INTEGER NOT NULL, baseline INTEGER NOT NULL, misses INTEGER NOT NULL DEFAULT 0,
       first_seen_at INTEGER NOT NULL, last_seen_at INTEGER NOT NULL,
-      prev_price REAL, price_changed_at INTEGER
+      prev_price REAL, price_changed_at INTEGER, listed_at INTEGER
     );
     CREATE INDEX IF NOT EXISTS items_source ON items (source, available);
     CREATE TABLE IF NOT EXISTS runs (
@@ -50,12 +50,17 @@ export function openDb(path = process.env.DB_PATH ?? "data/tracker.db") {
     CREATE TABLE IF NOT EXISTS outlet_details (product_id TEXT PRIMARY KEY, data TEXT NOT NULL);
   `);
 
+  // Databases made before listing dates were kept need the column added.
+  if (!db.prepare("SELECT 1 FROM pragma_table_info('items') WHERE name = 'listed_at'").get()) {
+    db.exec("ALTER TABLE items ADD COLUMN listed_at INTEGER");
+  }
+
   // In the SET clause, bare column names are the old row and excluded.* is the incoming one.
   const upsert = db.prepare(`
     INSERT INTO items (key, source, name, url, image, gender, category, color, sizes, condition,
-      price, original_price, discount_pct, price_confirmed, available, baseline, first_seen_at, last_seen_at)
+      price, original_price, discount_pct, price_confirmed, available, baseline, first_seen_at, last_seen_at, listed_at)
     VALUES (:key, :source, :name, :url, :image, :gender, :category, :color, :sizes, :condition,
-      :price, :originalPrice, :discountPct, :priceConfirmed, 1, :baseline, :now, :now)
+      :price, :originalPrice, :discountPct, :priceConfirmed, 1, :baseline, :now, :now, :listedAt)
     ON CONFLICT (key) DO UPDATE SET
       prev_price = CASE
         WHEN excluded.price = price THEN prev_price
@@ -64,6 +69,7 @@ export function openDb(path = process.env.DB_PATH ?? "data/tracker.db") {
       price_changed_at = CASE WHEN excluded.price <> price THEN excluded.last_seen_at
                               ELSE price_changed_at END,
       price_confirmed = excluded.price_confirmed,
+      listed_at = excluded.listed_at,
       name = excluded.name, url = excluded.url, image = excluded.image, gender = excluded.gender,
       category = excluded.category, color = excluded.color, sizes = excluded.sizes,
       condition = excluded.condition, price = excluded.price,
@@ -100,6 +106,7 @@ export function openDb(path = process.env.DB_PATH ?? "data/tracker.db") {
             priceConfirmed: priceConfirmed ? 1 : 0,
             discountPct: discountPct(item.price, item.originalPrice),
             baseline: baseline ? 1 : 0,
+            listedAt: item.listedAt ?? null,
             now,
           });
         }
@@ -142,6 +149,7 @@ export function openDb(path = process.env.DB_PATH ?? "data/tracker.db") {
           isBaseline: r.baseline === 1,
           prevPrice: r.prev_price,
           priceChangedAt: r.price_changed_at,
+          listedAt: r.listed_at,
         }));
     },
 
