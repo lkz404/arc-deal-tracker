@@ -1,0 +1,69 @@
+# Arc'teryx deal tracker
+
+A local web page that watches Arc'teryx Outlet (new) and ReBird resale (used). It checks both every
+10 minutes, lists newly added items at the top, and highlights anything more than 20% off.
+Unofficial; not affiliated with Arc'teryx. No API keys or paid services.
+
+## Run
+
+Needs Node 24 or newer.
+
+    npm install
+    npm start          # then open http://localhost:3000
+
+Leave it running: it only tracks while the process is alive.
+
+| Command               | What it does                                   |
+| --------------------- | ---------------------------------------------- |
+| `npm run scrape:once` | One check of both stores, with a printed sample |
+| `npm test`            | Unit tests                                     |
+| `npm run typecheck`   | Type check                                     |
+| `npm run discover`    | Save raw outlet pages, for when parsing breaks  |
+
+Settings (environment variables): `PORT` (3000), `HOST` (127.0.0.1, this computer only),
+`INTERVAL_MS` (600000), `DB_PATH` (data/tracker.db).
+
+## My sizes and the 24-hour feed
+
+- **My sizes** are saved in the browser, per device. Lengths fold into the base size (`M-R` counts as
+  M, `6-31` as 6), and footwear is split into men's and women's. One-size and unrecognised codes stay
+  visible but are never marked as yours. The rules are in `public/sizes.js`.
+- The **feed** shows new items and price drops from the last 24 hours, those in your sizes first.
+- Listings with the same product, colour, condition and price share a card. It stays NEW if any size
+  is new, and on ReBird cards with older sizes too, the new ones get a dashed outline.
+
+## Filters
+
+The All items filters are remembered in the browser and shown in the address bar, so a link can share
+them. Filters in a link override the saved ones. My sizes are saved separately and aren't in links.
+
+## Data cleanup
+
+After every check the tracker tidies `data/`:
+
+- listings that have been off the stores for more than 30 days are deleted (if one comes back after
+  that, it shows as new);
+- check records older than 7 days are deleted, except each store's latest check and latest success;
+- cached outlet product pages not refreshed for 30 days are deleted;
+- freed space is returned to the disk and SQLite's write-ahead log is emptied.
+
+Listings still on sale are never removed. The periods are set at the top of `src/db.ts`.
+
+## How it behaves
+
+- **First check is the baseline.** Nothing is "new" until something appears after it.
+- **New** means a store variant (ReBird) or product colour (Outlet) not seen before, for 24 hours.
+  A sold-out item that returns within 30 days is not marked new again.
+- **Outlet sizes fill in gradually**, 60 product pages per check, so allow about 30 minutes after the
+  first start. Until then prices are the listing price, which may differ by colour. Sizes and stock
+  are rechecked every 6 hours, sooner if the listing price changes.
+- **Outlet coverage** is the first 48 products of the men's and women's pages and of each of their
+  subcategories. A few products in large categories can be missed.
+- Delete `data/` to start over.
+
+## Polling courtesy
+
+Requests to each store go one at a time with a 500 ms gap and an honest user agent. The tracker only
+reads public pages and the ReBird product feed; it never touches carts, checkout or accounts.
+Don't shorten the interval much. If a store starts refusing requests, stop rather than work around it,
+and check its terms before hosting this for other people.

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gear deal tracker</title>
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23c2330a'/%3E%3Cpath d='M16 7v15M9 16l7 7 7-7' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" type="module"></script>
+</head>
+<body>
+  <a class="skip" href="#feed">Skip to new items</a>
+  <header>
+    <div>
+      <h1>Gear deal tracker</h1>
+      <p class="sub">Arc'teryx Outlet and ReBird resale. Unofficial, not affiliated with Arc'teryx.</p>
+    </div>
+    <div class="status">
+      <ul id="sources"></ul>
+      <p id="next">Connecting…</p>
+    </div>
+  </header>
+
+  <main>
+    <noscript><p class="offline">This tracker needs JavaScript to show deals. Turn it on and reload.</p></noscript>
+    <section class="sizes-bar" aria-label="My sizes">
+      <div class="sizes-line">
+        <p id="sizes-summary">No sizes saved yet</p>
+        <button id="sizes-toggle" type="button" aria-expanded="false" aria-controls="sizes-panel">Choose my sizes</button>
+      </div>
+      <form id="sizes-panel" hidden>
+        <fieldset>
+          <legend>I shop for</legend>
+          <div class="chips">
+            <label><input type="radio" name="gender" value="men"><span>Men's</span></label>
+            <label><input type="radio" name="gender" value="women"><span>Women's</span></label>
+            <label><input type="radio" name="gender" value="both"><span>Both</span></label>
+          </div>
+        </fieldset>
+        <div id="size-groups"></div>
+        <p class="note">Pick as many as you like. Lengths are included, so M also matches M-R. Saved on this device.</p>
+        <div class="panel-actions">
+          <button id="sizes-done" type="button" class="primary">Done</button>
+          <button id="sizes-clear" type="button">Clear sizes</button>
+        </div>
+      </form>
+    </section>
+
+    <div id="offline" class="offline" role="status" hidden>
+      <p id="offline-text"></p>
+      <button id="retry" type="button">Try again</button>
+    </div>
+
+    <section id="feed" tabindex="-1" aria-labelledby="feed-title">
+      <h2 id="feed-title">New and reduced in the last 24 hours</h2>
+      <p id="feed-note" class="note" hidden></p>
+      <p id="feed-key" class="note" hidden><span class="key mine">M</span> your size <span class="key fresh">M</span> newly added size</p>
+      <div id="feed-body"><p class="empty">Loading deals…</p></div>
+    </section>
+
+    <section aria-labelledby="all-title">
+      <div class="section-head">
+        <h2 id="all-title">All items <span id="all-count" class="count"></span></h2>
+        <button id="clear-filters" type="button" hidden></button>
+      </div>
+      <form id="filters">
+        <label>Store
+          <select name="source">
+            <option value="">All</option>
+            <option value="outlet">Outlet (new)</option>
+            <option value="resale">ReBird (used)</option>
+          </select>
+        </label>
+        <label>Gender
+          <select name="gender">
+            <option value="">All</option>
+            <option value="men">Men's</option>
+            <option value="women">Women's</option>
+          </select>
+        </label>
+        <label>Category <select name="category"><option value="">All</option></select></label>
+        <label>Size <select name="size"><option value="">All</option></select></label>
+        <label>Condition <select name="condition"><option value="">All</option></select></label>
+        <label>Sort
+          <select name="sort">
+            <option value="discount">Biggest discount</option>
+            <option value="newest">Newest</option>
+            <option value="price">Lowest price</option>
+          </select>
+        </label>
+        <label>Search <input type="search" name="q" maxlength="100" placeholder="e.g. Beta jacket"></label>
+        <label class="check"><input type="checkbox" name="deals"> Only over 20% off</label>
+      </form>
+      <div id="all" class="grid"></div>
+      <button id="more" type="button" class="more" hidden>Show more</button>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" hidden>
+    <button id="toast-view" type="button"></button>
+    <button id="toast-close" type="button">Dismiss</button>
+  </div>
+  <p id="announce" class="visually-hidden" role="status"></p>
+</body>
+</html>
