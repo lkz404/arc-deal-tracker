@@ -64,6 +64,7 @@ app.get("/api/status", async () => ({
   now: Date.now(),
   running: state.scheduler?.running ?? false,
   nextRunAt: state.scheduler?.nextRunAt ?? null,
+  cooldowns: Object.fromEntries([...(state.scheduler?.cooldowns ?? [])].map(([s, c]) => [s, c.until])),
   sources: db.status(),
 }));
 

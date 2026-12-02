@@ -554,7 +554,12 @@ function renderStatus() {
       const run = status.sources.find((s) => s.source === source);
       const state = !connected ? "wait" : run ? (run.ok ? "ok" : "bad") : "wait";
       let text = `${label}: first check running`;
-      if (run?.ok) text = `${label}: updated ${ago(run.finishedAt)}`;
+      const until = status.cooldowns?.[source];
+      if (until > now()) {
+        // The store told the tracker to slow down, so it isn't asked again until then.
+        text = `${label}: rate limited, next try ${clock.format(until)}` +
+          (run?.lastSuccessAt ? `, data from ${ago(run.lastSuccessAt)}` : "");
+      } else if (run?.ok) text = `${label}: updated ${ago(run.finishedAt)}`;
       else if (run) {
         text = `${label}: last check failed` + (run.lastSuccessAt ? `, data from ${ago(run.lastSuccessAt)}` : "");
       }
