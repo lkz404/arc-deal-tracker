@@ -2,13 +2,15 @@
 // Requests go through node:https rather than fetch(): ReBird's Shopify edge answers every request
 // shaped like Node's fetch (it adds sec-fetch-mode: cors and accept: */*) with an instant 429
 // "local_rate_limited", even the first one of the day, while plain HTTPS clients get the feed.
+import http from "node:http";
 import https from "node:https";
 import zlib from "node:zlib";
 
 const USER_AGENT = "arc-deal-tracker/0.1 (personal price tracker)";
 const GAP_MS = 500;
 // ReBird rate-limits quickly (429 "local_rate_limited", retry-after 60), so it gets a longer gap.
-const HOST_GAP_MS: Record<string, number> = { "www.resale.arcteryx.com": 2_000 };
+const HOST_GAP_MS: Record<string, number> = { "www.resale.arcteryx.com": 4_000 };
+const MAX_GAP_MS = 20_000;
 const TIMEOUT_MS = 20_000;
 const RETRIES = 2;
 const RATE_LIMIT_RETRIES = 3;
@@ -16,6 +18,43 @@ const MAX_RETRY_AFTER_MS = 120_000;
 
 const queues = new Map<string, Promise<unknown>>();
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * The gap to keep after a run: a run the store refused at least once doubles it (up to a cap), so
+ * the next run goes slower; a clean run moves it a quarter of the way back to the base.
+ */
+export function nextGap(current: number, base: number, rateLimited: boolean): number {
+  if (rateLimited) return Math.min(MAX_GAP_MS, Math.max(base, current) * 2);
+  return Math.max(base, Math.round(current - (current - base) / 4));
+}
+
+export interface HostStats {
+  requests: number;
+  rateLimited: number;
+  gapMs: number;
+}
+
+const gaps = new Map<string, number>();
+const counts = new Map<string, { requests: number; rateLimited: number }>();
+const baseGap = (host: string) => HOST_GAP_MS[host] ?? GAP_MS;
+const gapFor = (host: string) => gaps.get(host) ?? baseGap(host);
+const countsFor = (host: string) => {
+  let c = counts.get(host);
+  if (!c) counts.set(host, (c = { requests: 0, rateLimited: 0 }));
+  return c;
+};
+
+/**
+ * Ends a scrape run against one host: returns what it cost (requests sent, how many the store
+ * refused with a 429) and the gap the next run will use, then resets the counts.
+ */
+export function finishRun(host: string): HostStats {
+  const { requests, rateLimited } = countsFor(host);
+  counts.delete(host);
+  const gapMs = nextGap(gapFor(host), baseGap(host), rateLimited > 0);
+  gaps.set(host, gapMs);
+  return { requests, rateLimited, gapMs };
+}
 
 export class HttpError extends Error {
   status: number;
@@ -61,10 +100,14 @@ function decode(body: Buffer, encoding: string | undefined): string {
   }
 }
 
-/** One GET, following redirects. Throws HttpError for a non-2xx answer, a plain Error for network trouble. */
-function get(url: string, redirects = 0): Promise<string> {
+/**
+ * One GET, following redirects. Throws HttpError for a non-2xx answer, a plain Error for network
+ * trouble. Plain http:// is only used by the tests' local server.
+ */
+export function get(url: string, redirects = 0): Promise<string> {
   return new Promise((resolve, reject) => {
-    const req = https.get(
+    const client = new URL(url).protocol === "http:" ? http : https;
+    const req = client.get(
       url,
       {
         headers: {
@@ -103,17 +146,19 @@ function get(url: string, redirects = 0): Promise<string> {
   });
 }
 
-async function attempt(url: string): Promise<string> {
+async function attempt(url: string, host: string): Promise<string> {
+  const stats = countsFor(host);
   for (let i = 0; ; i++) {
+    stats.requests++;
     try {
       return await get(url);
     } catch (err) {
-      const delay = retryDelay(
-        err instanceof HttpError ? err.status : 0,
-        err instanceof HttpError ? err.retryAfterMs : null,
-        i,
-      );
+      const status = err instanceof HttpError ? err.status : 0;
+      if (status === 429) stats.rateLimited++;
+      const delay = retryDelay(status, err instanceof HttpError ? err.retryAfterMs : null, i);
       if (delay === null) throw err;
+      const limit = status === 429 ? RATE_LIMIT_RETRIES : RETRIES;
+      console.warn(`http: ${status || "network error"} on ${url}, waiting ${Math.round(delay / 1000)}s (retry ${i + 1}/${limit})`);
       await sleep(delay);
     }
   }
@@ -122,7 +167,7 @@ async function attempt(url: string): Promise<string> {
 export function getText(url: string): Promise<string> {
   const host = new URL(url).host;
   const prev = queues.get(host) ?? Promise.resolve();
-  const next = prev.catch(() => {}).then(() => attempt(url));
-  queues.set(host, next.catch(() => {}).then(() => sleep(HOST_GAP_MS[host] ?? GAP_MS)));
+  const next = prev.catch(() => {}).then(() => attempt(url, host));
+  queues.set(host, next.catch(() => {}).then(() => sleep(gapFor(host))));
   return next;
 }

@@ -7,7 +7,7 @@ import * as cheerio from "cheerio";
 import { getText, HttpError } from "./http.ts";
 import type { Item } from "./types.ts";
 
-const BASE = "https://outlet.arcteryx.com/us/en";
+export const BASE = "https://outlet.arcteryx.com/us/en";
 const ROOTS = ["mens", "womens"];
 const DETAILS_PER_RUN = 60;
 const DETAIL_TTL_MS = 6 * 60 * 60 * 1000;

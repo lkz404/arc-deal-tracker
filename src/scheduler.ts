@@ -1,10 +1,13 @@
 import type { Db } from "./db.ts";
-import { scrapeOutlet } from "./scrapers/outlet.ts";
-import { HttpError } from "./scrapers/http.ts";
-import { scrapeResale } from "./scrapers/resale.ts";
+import { BASE as OUTLET_BASE, scrapeOutlet } from "./scrapers/outlet.ts";
+import { finishRun, HttpError, type HostStats } from "./scrapers/http.ts";
+import { BASE as RESALE_BASE, scrapeResale } from "./scrapers/resale.ts";
 import type { Item, Source } from "./scrapers/types.ts";
 
-const INTERVAL_MS = Number(process.env.INTERVAL_MS) || 10 * 60 * 1000;
+// Both stores every 15 minutes: ReBird's feed is about 14 pages a pull, and the stores are only asked
+// as often as the listings plausibly change.
+const INTERVAL_MS = Number(process.env.INTERVAL_MS) || 15 * 60 * 1000;
+const HOSTS: Record<Source, string> = { outlet: new URL(OUTLET_BASE).host, resale: new URL(RESALE_BASE).host };
 const JITTER_MS = Math.min(20_000, INTERVAL_MS / 10);
 
 // A store that answers 429 is left alone for a while. Each refusal in a row doubles the wait, so the
@@ -17,7 +20,9 @@ export function cooldownFor(strikes: number, retryAfterMs: number | null): numbe
   return Math.min(COOLDOWN_MAX_MS, Math.max(retryAfterMs ?? 0, COOLDOWN_BASE_MS * 2 ** strikes));
 }
 
-export async function runOnce(db: Db, cooldowns: Cooldowns = new Map()): Promise<void> {
+export type RunStats = Map<Source, HostStats & { at: number }>;
+
+export async function runOnce(db: Db, cooldowns: Cooldowns = new Map(), stats: RunStats = new Map()): Promise<void> {
   const sources: Record<Source, () => Promise<Item[]>> = {
     outlet: () => scrapeOutlet(db.details),
     resale: scrapeResale,
@@ -30,13 +35,20 @@ export async function runOnce(db: Db, cooldowns: Cooldowns = new Map()): Promise
         console.log(`${source}: rate limited, skipping until ${new Date(wait.until).toLocaleTimeString()}`);
         return;
       }
+      // Whatever the outcome, close the run's request counts and let the host's pacing adjust.
+      const cost = () => {
+        const s = finishRun(HOSTS[source]);
+        stats.set(source, { ...s, at: Date.now() });
+        return `${s.requests} requests, ${s.rateLimited} rate-limit waits`;
+      };
       try {
         const items = await sources[source]();
         if (items.length === 0) throw new Error("scrape returned no items");
         db.saveScrape(source, items, startedAt);
         cooldowns.delete(source);
-        console.log(`${source}: ${items.length} items in ${Math.round((Date.now() - startedAt) / 1000)}s`);
+        console.log(`${source}: ${items.length} items in ${Math.round((Date.now() - startedAt) / 1000)}s (${cost()})`);
       } catch (err) {
+        console.error(`${source}: run cost ${cost()}`);
         const e = err as Error & { cause?: Error };
         const message = e.cause ? `${e.message}: ${e.cause.message}` : e.message;
         db.saveFailure(source, message, startedAt);
@@ -69,13 +81,14 @@ export function startScheduler(db: Db) {
       cooldowns.set(run.source, { until: run.finishedAt + COOLDOWN_BASE_MS, strikes: 1 });
     }
   }
-  const state = { running: false, nextRunAt: null as number | null, cooldowns };
+  const stats: RunStats = new Map();
+  const state = { running: false, nextRunAt: null as number | null, cooldowns, stats };
   const tick = async () => {
     const started = Date.now();
     state.running = true;
     state.nextRunAt = null;
     try {
-      await runOnce(db, cooldowns);
+      await runOnce(db, cooldowns, stats);
     } catch (err) {
       console.error("scheduled run failed", err);
     }

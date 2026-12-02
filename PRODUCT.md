@@ -16,7 +16,7 @@ Shows items from Arc'teryx Outlet and ReBird resale, with newly added items firs
 
 ## Positioning
 
-One view across the new outlet and used resale stores, checked about every 10 minutes, that remembers what is newly added.
+One view across the new outlet and used resale stores, checked about every 15 minutes, that remembers what is newly added.
 
 ## Operating Context
 

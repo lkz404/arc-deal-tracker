@@ -2,7 +2,7 @@
 import { getText } from "./http.ts";
 import type { Item } from "./types.ts";
 
-const BASE = "https://www.resale.arcteryx.com";
+export const BASE = "https://www.resale.arcteryx.com";
 const PAGE_SIZE = 250;
 const MAX_PAGES = 80;
 

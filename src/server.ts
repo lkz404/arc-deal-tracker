@@ -65,6 +65,8 @@ app.get("/api/status", async () => ({
   running: state.scheduler?.running ?? false,
   nextRunAt: state.scheduler?.nextRunAt ?? null,
   cooldowns: Object.fromEntries([...(state.scheduler?.cooldowns ?? [])].map(([s, c]) => [s, c.until])),
+  // What each store's last run cost: requests sent, 429s received, and the gap the next run will use.
+  requestStats: Object.fromEntries(state.scheduler?.stats ?? []),
   sources: db.status(),
 }));
 

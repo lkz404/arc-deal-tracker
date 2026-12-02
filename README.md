@@ -1,7 +1,7 @@
 # Arcteryx Sale Tracker
 
 A local web page that watches Arc'teryx Outlet (new) and ReBird resale (used). It checks both every
-10 minutes and lists newly added items at the top.
+15 minutes and lists newly added items at the top.
 Unofficial; not affiliated with Arc'teryx. No API keys or paid services.
 
 ## Run
@@ -22,7 +22,7 @@ Leave it running: it only tracks while the process is alive.
 | `npm run discover`    | Save raw outlet pages, for when parsing breaks  |
 
 Settings (environment variables): `PORT` (3000), `HOST` (127.0.0.1, this computer only),
-`INTERVAL_MS` (600000), `DB_PATH` (data/tracker.db).
+`INTERVAL_MS` (900000), `DB_PATH` (data/tracker.db).
 
 ## My sizes and the 24-hour feed
 
