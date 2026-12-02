@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { KEEP_GONE_ITEMS_MS, KEEP_RUNS_MS, openDb } from "../src/db.ts";
+import { DAY_MS, HISTORY_DAYS } from "../src/models.ts";
 import type { Item } from "../src/scrapers/types.ts";
 
 const item = (key: string): Item => ({
@@ -66,7 +67,7 @@ test("cleanup gives disk space back", () => {
     db.saveScrape("resale", [many[0]], 0, 2000);
     db.cleanup(3000); // empties the log without deleting anything yet
     const before = statSync(path).size;
-    db.cleanup(2000 + KEEP_GONE_ITEMS_MS);
+    db.cleanup(2000 + (HISTORY_DAYS + 1) * DAY_MS); // past the year of price history too
     assert.ok(statSync(path).size < before / 4, `${statSync(path).size} of ${before}`);
     assert.equal(statSync(`${path}-wal`).size, 0);
   } finally {

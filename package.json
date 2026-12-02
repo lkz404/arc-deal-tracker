@@ -11,6 +11,7 @@
     "dev": "tsx watch src/server.ts",
     "scrape:once": "tsx src/scrape-once.ts",
     "discover": "tsx src/discover-outlet.ts",
+    "backfill": "tsx src/backfill.ts",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test test/*.test.ts"
   },

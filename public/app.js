@@ -29,6 +29,7 @@ const expanded = new Set(); // feed sections showing everything
 const prefs = loadPrefs();
 
 const now = () => Date.now() + clockSkew;
+const clock = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const whole = new Intl.NumberFormat("en-US");
 const unique = (values) => [...new Set(values.filter(Boolean))];
@@ -563,11 +564,11 @@ function renderStatus() {
     }),
   );
   if (!connected) return;
-  const wait = status.nextRunAt ? Math.max(0, Math.round((status.nextRunAt - now()) / 1000)) : null;
+  // A fixed clock time, not a countdown: it only changes when a check finishes.
   $("next").textContent =
-    wait === null || status.running
+    !status.nextRunAt || status.running
       ? "Checking stores now…"
-      : `Next check in ${Math.floor(wait / 60)}:${String(wait % 60).padStart(2, "0")}`;
+      : `Next check at ${clock.format(status.nextRunAt)}`;
 }
 
 async function getJson(url) {

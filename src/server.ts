@@ -48,6 +48,16 @@ app.get<{ Querystring: Query }>("/api/items", async (req) => {
     .sort(sorters[q.sort ?? "discount"] ?? sorters.discount);
 });
 
+// Models: one entry per product, whatever its colour. Search matches every word typed.
+app.get<{ Querystring: { q?: string; offset?: string } }>("/api/models", async (req) =>
+  db.searchModels(String(req.query.q ?? "").slice(0, 100), 48, Math.max(0, Number(req.query.offset) || 0)),
+);
+
+app.get<{ Params: { key: string } }>("/api/models/:key", async (req, reply) => {
+  const history = db.modelHistory(req.params.key);
+  return history ?? reply.code(404).send({ error: "unknown model" });
+});
+
 const state = { scheduler: null as ReturnType<typeof startScheduler> | null };
 
 app.get("/api/status", async () => ({
