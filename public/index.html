@@ -11,6 +11,7 @@
   <link rel="preload" href="fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
   <script src="app.js" type="module"></script>
+  <script src="models.js" type="module"></script>
 </head>
 <body>
   <a class="skip" href="#feed">Skip to new items</a>
@@ -35,6 +36,7 @@
         <button type="button" data-filter="gender" data-value="men" aria-pressed="false">Men</button>
         <button type="button" data-filter="category" data-value="Footwear" aria-pressed="false">Footwear</button>
         <a href="#shop">All listings</a>
+        <a href="#models">Price history</a>
       </nav>
       <button id="sizes-toggle" class="pill" type="button" aria-expanded="false" aria-controls="sizes-panel">Choose my sizes</button>
     </div>
@@ -117,6 +119,17 @@
       <div id="all" class="grid"></div>
       <button id="more" type="button" class="more primary" hidden>Show more</button>
     </section>
+
+    <section id="models" tabindex="-1" aria-labelledby="models-title">
+      <h2 id="models-title">Price history</h2>
+      <p class="lede">Search a model to see what it has cost over the past year. Colours are combined into one model.</p>
+      <form id="model-search" class="model-search" role="search">
+        <p class="total"><strong id="models-count"></strong></p>
+        <label class="search"><span class="visually-hidden">Search models</span><input type="search" name="q" maxlength="100" placeholder="Search a model, e.g. beta lt" autocomplete="off"></label>
+      </form>
+      <div id="models-grid" class="grid"><p class="empty">Loading models…</p></div>
+      <button id="models-more" type="button" class="more primary" hidden>Show more</button>
+    </section>
   </main>
 
   <footer>
@@ -125,6 +138,23 @@
       <p>This tracker is unofficial and not affiliated with Arc'teryx. Type set in Marcellus and Inter Tight.</p>
     </div>
   </footer>
+
+  <dialog id="model-dialog" aria-labelledby="model-title">
+    <div class="dialog-head">
+      <h2 id="model-title">Loading…</h2>
+      <button id="model-close" type="button">Close</button>
+    </div>
+    <div id="model-stats" class="stats"></div>
+    <div id="model-ranges" class="ranges" role="group" aria-label="Time range"></div>
+    <svg id="model-chart" class="chart" role="img" aria-label="Price over time. The table below has the same numbers." viewBox="0 0 720 320"></svg>
+    <ul class="legend" aria-hidden="true">
+      <li><svg width="26" height="10"><line x1="0" x2="26" y1="5" y2="5" class="line outlet"/><circle cx="13" cy="5" r="4" class="dot outlet"/></svg> Outlet (new)</li>
+      <li><svg width="26" height="10"><line x1="0" x2="26" y1="5" y2="5" class="line resale"/><rect x="9" y="1" width="8" height="8" class="dot resale"/></svg> ReBird (used)</li>
+    </ul>
+    <p id="model-readout" class="readout"></p>
+    <p id="model-note" class="note"></p>
+    <details class="data"><summary>Show the numbers</summary><table id="model-table"></table></details>
+  </dialog>
 
   <div id="toast" class="toast" hidden>
     <button id="toast-view" type="button"></button>

@@ -18,6 +18,7 @@ Leave it running: it only tracks while the process is alive.
 | `npm run scrape:once` | One check of both stores, with a printed sample |
 | `npm test`            | Unit tests                                     |
 | `npm run typecheck`   | Type check                                     |
+| `npm run backfill`   | Seed price history from Wayback Machine copies of store pages (resumable) |
 | `npm run discover`    | Save raw outlet pages, for when parsing breaks  |
 
 Settings (environment variables): `PORT` (3000), `HOST` (127.0.0.1, this computer only),
@@ -89,3 +90,17 @@ Requests to each store go one at a time with a 500 ms gap and an honest user age
 reads public pages and the ReBird product feed; it never touches carts, checkout or accounts.
 Don't shorten the interval much. If a store starts refusing requests, stop rather than work around it,
 and check its terms before hosting this for other people.
+
+## Price history
+
+The **Price history** tab lists one card per model: colours, sizes and conditions are combined, and
+the same model from the Outlet and ReBird shares a card. Search matches every word you type.
+Opening a card charts the lowest price per store per day for up to a year, with the original price
+as a dotted line.
+
+- Every check records today's lowest price for each model. Points older than a year are deleted.
+- `npm run backfill` fills earlier months from the Internet Archive's saved copies of store product
+  pages (about one per page per month, so it is patchy). Those points are drawn hollow and never
+  replace a price this tracker saw. Rerun it any time; finished pages are remembered.
+- A link like `/#model=beta-lt-jacket|men` opens a model's chart directly.
+- The header shows the clock time of the next check, not a countdown.
